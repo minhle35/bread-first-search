@@ -1,5 +1,5 @@
 from typing import List
-from collections import deque
+from collections import defaultdict, deque
 
 
 class Solution:
@@ -11,7 +11,17 @@ class Solution:
     ) -> List[List[str]]:
         if endWord not in wordList:
             return []
-        word_set = set(wordList)
+        # pre-compute neighbor map to elimiate 26xL inner loop
+        pattern_map = defaultdict(list)
+        for word in wordList:
+            for i in range(len(word)):
+                pattern_map[word[:i] + "*" + word[i + 1 :]].append(word)
+        print("\n")
+        for k, v in pattern_map.items():
+            print("*" * 2, "key:", k)
+            print("*" * 2, "value:", v)
+        print("\n")
+
         result = []
         shortest = float("inf")
         queue = deque([([beginWord], {beginWord})])
@@ -29,10 +39,9 @@ class Solution:
                 continue
 
             for i in range(len(current_word)):
-                for c in "abcdefghijklmnopqrstuvwxyz":
-                    next_word = current_word[:i] + c + current_word[i + 1 :]
-
-                    if next_word in word_set and next_word not in path_set:
+                pattern = current_word[:i] + "*" + current_word[i + 1 :]
+                for next_word in pattern_map[pattern]:
+                    if len(path) + 1 <= shortest:
                         queue.append((path + [next_word], path_set | {next_word}))
 
         return result
