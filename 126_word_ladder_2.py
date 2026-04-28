@@ -16,33 +16,47 @@ class Solution:
         for word in wordList:
             for i in range(len(word)):
                 pattern_map[word[:i] + "*" + word[i + 1 :]].append(word)
-        print("\n")
-        for k, v in pattern_map.items():
-            print("*" * 2, "key:", k)
-            print("*" * 2, "value:", v)
-        print("\n")
+        # build a graph of valid shortest path (edges)
+        graph = defaultdict(list)
+        queue = deque([beginWord])
+        found = False
+        visited = {beginWord}
+
+        while queue and not found:
+            level_visited = set()
+            for _ in range(len(queue)):
+                word = queue.popleft()
+                print(f"word from queue: {word}")
+                for i in range(len(word)):
+                    for neighbor in pattern_map[word[:i] + "*" + word[i + 1 :]]:
+                        print(
+                            f".   i: {i} - neightbor: {neighbor} - pattern: {word[:i] + '*' + word[i + 1 :]} - list: {pattern_map[word[:i] + '*' + word[i + 1 :]]} \n"
+                        )
+                        if neighbor == endWord:
+                            found = True
+                        if neighbor not in visited:
+                            graph[word].append(neighbor)
+                            level_visited.add(neighbor)
+                            queue.append(neighbor)
+                            print(f".   level visited: {level_visited}")
+                            print(f".   Queue: {queue}")
+                            print(".   Graph:\n")
+                            for k, v in graph.items():
+                                print(f".   key: {k} - v: {v}")
+
+            for word in level_visited:
+                visited.add(word)
+            print(f"Visited after one level: {visited}")
+        if not found:
+            return []
+
+        print("Found endword, queue: \n")
+        print(queue)
+        print("Graph")
+        for k, v in graph.items():
+            print(f".   key: {k} - v: {v}")
 
         result = []
-        shortest = float("inf")
-        queue = deque([([beginWord], {beginWord})])
-
-        while queue:
-            path, path_set = queue.popleft()
-            current_word = path[-1]
-
-            if len(path) > shortest:
-                continue
-
-            if current_word == endWord:
-                shortest = len(path)
-                result.append(path)
-                continue
-
-            for i in range(len(current_word)):
-                pattern = current_word[:i] + "*" + current_word[i + 1 :]
-                for next_word in pattern_map[pattern]:
-                    if len(path) + 1 <= shortest:
-                        queue.append((path + [next_word], path_set | {next_word}))
 
         return result
 
