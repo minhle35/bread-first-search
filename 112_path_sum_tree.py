@@ -1,6 +1,6 @@
 # Definition for a binary tree node.
 from collections import deque
-from typing import Optional
+from typing import Optional, Tuple
 
 
 class TreeNode:
@@ -11,23 +11,42 @@ class TreeNode:
 
 
 class Solution:
-    def hasPathSum(self, root: Optional[TreeNode], targetSum: int) -> bool:
+    def hasPathSum(
+        self, root: Optional[TreeNode], targetSum: int
+    ) -> Tuple[bool, list[int]]:
         if not root:
-            return False
+            return False, []
 
-        queue = deque([(root, root.val)])
-
+        queue = deque([(root, root.val, [root.val])])
+        has_path = False
+        paths = []
         while queue:
-            node, curr_sum = queue.popleft()
+            node, curr_sum, path_cand = queue.popleft()
             if not node.left and not node.right and curr_sum == targetSum:
-                return True
+                paths.append(path_cand)
+                has_path = True
 
             if node.left:
-                queue.append((node.left, curr_sum + node.left.val))
+                queue.append(
+                    (
+                        node.left,
+                        curr_sum + node.left.val,
+                        path_cand + [node.left.val],
+                    )
+                )
             if node.right:
-                queue.append((node.right, curr_sum + node.right.val))
+                queue.append(
+                    (
+                        node.right,
+                        curr_sum + node.right.val,
+                        path_cand + [node.right.val],
+                    )
+                )
 
-        return False
+        if not has_path:
+            return False, []
+        else:
+            return (True, paths)
 
 
 if __name__ == "__main__":
