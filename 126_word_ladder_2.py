@@ -1,71 +1,69 @@
 from typing import List
 from collections import defaultdict, deque
+import time
+from contextlib import contextmanager
+
+
+@contextmanager
+def time_it(label=""):
+    start = time.perf_counter()
+    yield
+    end = time.perf_counter()
+    print(f"{label} took {end - start:.4f} seconds")
 
 
 class Solution:
     def findLadders(
-        self,
-        beginWord: str,
-        endWord: str,
-        wordList: List[str],
+        self, beginWord: str, endWord: str, wordList: List[str]
     ) -> List[List[str]]:
-        if endWord not in wordList:
-            return []
-        # pre-compute neighbor map to elimiate 26xL inner loop
-        pattern_map = defaultdict(list)
+        patterns = defaultdict(list)
         for word in wordList:
             for i in range(len(word)):
-                pattern_map[word[:i] + "*" + word[i + 1 :]].append(word)
-        # build a graph of valid shortest path (edges)
+                patterns[word[:i] + "*" + word[i + 1 :]].append(word)
+
+        seen = {beginWord}
         graph = defaultdict(list)
         queue = deque([beginWord])
         found = False
-        visited = {beginWord}
 
         while queue and not found:
             level_visited = set()
             for _ in range(len(queue)):
                 word = queue.popleft()
-                print(f"word from queue: {word}")
                 for i in range(len(word)):
-                    for neighbor in pattern_map[word[:i] + "*" + word[i + 1 :]]:
-                        print(
-                            f".   i: {i} - neightbor: {neighbor} - pattern: {word[:i] + '*' + word[i + 1 :]} - list: {pattern_map[word[:i] + '*' + word[i + 1 :]]} \n"
-                        )
+                    pattern = word[:i] + "*" + word[i + 1 :]
+                    for neighbor in patterns[pattern]:
+                        if neighbor in seen:
+                            continue
                         if neighbor == endWord:
                             found = True
-                        if neighbor not in visited:
-                            graph[word].append(neighbor)
-                            level_visited.add(neighbor)
+                        if neighbor not in level_visited:
                             queue.append(neighbor)
-                            print(f".   level visited: {level_visited}")
-                            print(f".   Queue: {queue}")
-                            print(".   Graph:\n")
-                            for k, v in graph.items():
-                                print(f".   key: {k} - v: {v}")
+                            level_visited.add(neighbor)
+                        graph[neighbor].append(word)
+            seen |= level_visited
 
-            for word in level_visited:
-                visited.add(word)
-            print(f"Visited after one level: {visited}")
-        if not found:
-            return []
+        res = []
 
-        print("Found endword, queue: \n")
-        print(queue)
-        print("Graph")
-        for k, v in graph.items():
-            print(f".   key: {k} - v: {v}")
+        def dfs(word, path):
+            if word == beginWord:
+                res.append(path[::-1])
+                return
+            for p in graph[word]:  # graph[child] = parents → go backward
+                dfs(p, path + [p])
 
-        result = []
-
-        return result
+        if found:
+            dfs(endWord, [endWord])
+        return res
 
 
 if __name__ == "__main__":
     beginWord = "hit"
     endWord = "cog"
-    # wordList = ["hot", "dot", "dog", "lot", "log", "cog"]
-    wordList = ["hot", "hog", "cot", "log", "cog"]
+    wordList = ["hot", "dot", "dog", "lot", "log", "cog"]
 
-    sol = Solution().findLadders(beginWord, endWord, wordList)
-    print(sol)
+    with time_it("backward DFS — hit -> cog"):
+        print(Solution().findLadders(beginWord, endWord, wordList))
+
+    with time_it("backward DFS — hit -> cog (alt)"):
+        print(Solution().findLadders("hit", "cog", ["hot", "hog", "cot", "log", "cog"]))
