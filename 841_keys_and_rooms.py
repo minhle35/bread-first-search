@@ -3,7 +3,7 @@ from typing import List
 
 
 class Solution:
-    def canVisitAllRooms(self, rooms: List[List[int]]) -> bool:
+    def canVisitAllRooms_simple(self, rooms: List[List[int]]) -> bool:
         graph = defaultdict(list)
 
         for graph_key in range(len(rooms)):
@@ -26,6 +26,17 @@ class Solution:
                     visited.add(neighbor)
 
         return False
+
+    def canVisitAllRooms(self, rooms: List[List[int]]) -> bool:
+        q = deque([0])
+        visited = set([0])
+        while q:
+            node = q.popleft()
+            for key in rooms[node]:
+                if key not in visited:
+                    visited.add(key)
+                    q.append(key)
+        return len(visited) == len(rooms)
 
 
 def check(label, rooms, expected):
